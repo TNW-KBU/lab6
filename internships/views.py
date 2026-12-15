@@ -82,6 +82,7 @@ def request_decide(request, pk):
 # ---------------------------------------------------------------------------
 
 from rest_framework import generics  # noqa: E402
+from rest_framework.exceptions import ValidationError  # noqa: E402
 
 from .serializers import InternshipRequestSerializer  # noqa: E402
 
@@ -90,6 +91,17 @@ from .serializers import InternshipRequestSerializer  # noqa: E402
 class InternshipRequestListCreateView(generics.ListCreateAPIView):
     queryset = InternshipRequest.objects.select_related('student')
     serializer_class = InternshipRequestSerializer
+
+    def get_queryset(self):
+        """Challenge B: optional ?status=PENDING|APPROVED|REJECTED filter."""
+        queryset = super().get_queryset()
+        status_param = self.request.query_params.get('status')
+        if status_param:
+            status_param = status_param.upper()
+            if status_param not in InternshipRequest.Status.values:
+                raise ValidationError({'status': f'Must be one of {InternshipRequest.Status.values}.'})
+            queryset = queryset.filter(status=status_param)
+        return queryset
 
     def perform_create(self, serializer):
         serializer.save(student=self.request.user)

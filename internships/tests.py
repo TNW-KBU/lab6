@@ -89,3 +89,59 @@ class InternshipAPITests(APITestCase):
         r = self.client.post(url, PAYLOAD, format='json')
         self.assertEqual(r.status_code, status.HTTP_201_CREATED)
         self.assertEqual(self.client.post(url, {}, format='json').status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ChallengeTests(APITestCase):
+    """Lab 06 Advanced Challenges A, B, C."""
+
+    def setUp(self):
+        self.student = User.objects.create_user('stu', 'stu@example.com', 'Str0ng-Pass!42')
+        self.client.force_authenticate(self.student)
+        dates = {'start_date': datetime.date(2027, 6, 1), 'end_date': datetime.date(2027, 9, 30)}
+        for name, st in [('A-Co', 'PENDING'), ('B-Co', 'APPROVED'), ('C-Co', 'REJECTED'), ('D-Co', 'APPROVED')]:
+            InternshipRequest.objects.create(student=self.student, company_name=name,
+                                             position='Intern', status=st, **dates)
+
+    # Challenge A
+    def test_student_is_nested_object(self):
+        item = self.client.get(LIST_URL).json()[0]
+        self.assertEqual(item['student'], {'id': self.student.pk, 'username': 'stu',
+                                           'email': 'stu@example.com', 'role': 'No role assigned'})
+
+    def test_post_still_works_without_student_field(self):
+        r = self.client.post(LIST_URL, PAYLOAD, format='json')
+        self.assertEqual(r.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(r.json()['student']['username'], 'stu')
+
+    # Challenge B
+    def test_filter_by_status(self):
+        r = self.client.get(LIST_URL, {'status': 'APPROVED'})
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        self.assertEqual(sorted(i['company_name'] for i in r.json()), ['B-Co', 'D-Co'])
+
+    def test_filter_is_case_insensitive(self):
+        self.assertEqual(len(self.client.get(LIST_URL, {'status': 'pending'}).json()), 1)
+
+    def test_no_filter_returns_all(self):
+        self.assertEqual(len(self.client.get(LIST_URL).json()), 4)
+
+    def test_unknown_status_returns_400(self):
+        r = self.client.get(LIST_URL, {'status': 'MAYBE'})
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+
+    # Challenge C
+    def test_end_before_start_rejected(self):
+        r = self.client.post(LIST_URL, {**PAYLOAD, 'start_date': '2027-09-30', 'end_date': '2027-06-01'},
+                             format='json')
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('end_date', r.json())
+
+    def test_same_day_rejected(self):
+        r = self.client.post(LIST_URL, {**PAYLOAD, 'start_date': '2027-06-01', 'end_date': '2027-06-01'},
+                             format='json')
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_patch_checked_against_saved_date(self):
+        obj = InternshipRequest.objects.first()
+        r = self.client.patch(detail_url(obj.pk), {'start_date': '2027-12-01'}, format='json')
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
