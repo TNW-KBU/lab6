@@ -1,3 +1,5 @@
+import datetime
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
@@ -122,6 +124,9 @@ class DynamicDashboardTests(TestCase):  # Challenge C
         self.assertNotContains(r, 'Review Queue')
 
 
+DATES = {'start_date': datetime.date(2027, 6, 1), 'end_date': datetime.date(2027, 9, 30)}
+
+
 class InternshipRequestTests(TestCase):  # Challenge D
     def setUp(self):
         self.student = make_user('s', 'Student', faculty='IT')
@@ -130,7 +135,7 @@ class InternshipRequestTests(TestCase):  # Challenge D
 
     def test_student_creates_request(self):
         self.client.force_login(self.student)
-        r = self.client.post(reverse('request_create'), {'company_name': 'Agoda', 'position': 'Dev Intern'})
+        r = self.client.post(reverse('request_create'), {'company_name': 'Agoda', 'position': 'Dev Intern', **DATES})
         self.assertRedirects(r, reverse('my_requests'))
         req = InternshipRequest.objects.get()
         self.assertEqual((req.student, req.status), (self.student, 'PENDING'))
@@ -140,7 +145,7 @@ class InternshipRequestTests(TestCase):  # Challenge D
         self.assertEqual(self.client.get(reverse('request_create')).status_code, 403)
 
     def test_student_cannot_approve(self):
-        req = InternshipRequest.objects.create(student=self.student, company_name='X', position='Y')
+        req = InternshipRequest.objects.create(student=self.student, company_name='X', position='Y', **DATES)
         self.client.force_login(self.student)
         r = self.client.post(reverse('request_decide', args=[req.pk]), {'decision': 'approve'})
         self.assertEqual(r.status_code, 403)
@@ -148,8 +153,8 @@ class InternshipRequestTests(TestCase):  # Challenge D
         self.assertEqual(req.status, 'PENDING')
 
     def test_lecturer_approves_and_rejects(self):
-        a = InternshipRequest.objects.create(student=self.student, company_name='A', position='P')
-        b = InternshipRequest.objects.create(student=self.student, company_name='B', position='P')
+        a = InternshipRequest.objects.create(student=self.student, company_name='A', position='P', **DATES)
+        b = InternshipRequest.objects.create(student=self.student, company_name='B', position='P', **DATES)
         self.client.force_login(self.lecturer)
         self.client.post(reverse('request_decide', args=[a.pk]), {'decision': 'approve', 'comment': 'Good fit'})
         self.client.post(reverse('request_decide', args=[b.pk]), {'decision': 'reject'})
@@ -158,8 +163,8 @@ class InternshipRequestTests(TestCase):  # Challenge D
         self.assertEqual(b.status, 'REJECTED')
 
     def test_lecturer_only_sees_own_faculty(self):
-        InternshipRequest.objects.create(student=self.student, company_name='IT-Co', position='P')
-        other = InternshipRequest.objects.create(student=self.other_student, company_name='Biz-Co', position='P')
+        InternshipRequest.objects.create(student=self.student, company_name='IT-Co', position='P', **DATES)
+        other = InternshipRequest.objects.create(student=self.other_student, company_name='Biz-Co', position='P', **DATES)
         self.client.force_login(self.lecturer)
         r = self.client.get(reverse('review_queue'))
         self.assertContains(r, 'IT-Co')
@@ -168,12 +173,12 @@ class InternshipRequestTests(TestCase):  # Challenge D
         self.assertEqual(r.status_code, 404)
 
     def test_students_only_see_own_requests(self):
-        InternshipRequest.objects.create(student=self.other_student, company_name='Secret-Co', position='P')
+        InternshipRequest.objects.create(student=self.other_student, company_name='Secret-Co', position='P', **DATES)
         self.client.force_login(self.student)
         self.assertNotContains(self.client.get(reverse('my_requests')), 'Secret-Co')
 
     def test_admin_manages_all_records_in_admin_site(self):
-        InternshipRequest.objects.create(student=self.student, company_name='A', position='P')
+        InternshipRequest.objects.create(student=self.student, company_name='A', position='P', **DATES)
         self.client.force_login(User.objects.create_superuser('root', 'r@x.com', PW))
         r = self.client.get(reverse('admin:internships_internshiprequest_changelist'))
         self.assertEqual(r.status_code, 200)

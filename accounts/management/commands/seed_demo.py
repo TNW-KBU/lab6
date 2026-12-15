@@ -2,6 +2,8 @@
 
 Usage:  python manage.py seed_demo [--password <pw>]
 """
+import datetime
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
@@ -56,6 +58,7 @@ class Command(BaseCommand):
             student = User.objects.get(username=username)
             InternshipRequest.objects.get_or_create(
                 student=student, company_name=company, position=position,
-                defaults={'status': status, 'reviewed_by': lecturer if status != 'PENDING' else None},
+                defaults={'status': status, 'reviewed_by': lecturer if status != 'PENDING' else None,
+                          'start_date': datetime.date(2027, 6, 1), 'end_date': datetime.date(2027, 9, 30)},
             )
         self.stdout.write(self.style.SUCCESS(f'Done. Demo password: {password}'))

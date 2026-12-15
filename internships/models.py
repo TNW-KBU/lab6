@@ -17,6 +17,8 @@ class InternshipRequest(models.Model):
     )
     company_name = models.CharField(max_length=200)
     position = models.CharField(max_length=150)
+    start_date = models.DateField()   # Lab 06
+    end_date = models.DateField()     # Lab 06
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
 
     reviewed_by = models.ForeignKey(

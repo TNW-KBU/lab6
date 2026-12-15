@@ -33,6 +33,11 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
+    # 3rd Party Packages (Lab 06)
+    'rest_framework',
+
+    # Local Applications
     'accounts',      # Register Accounts App (Part 3)
     'internships',   # Challenge D: Internship Request Module
 ]
@@ -96,6 +101,22 @@ AUTH_PASSWORD_VALIDATORS = [
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
+
+
+# Django REST Framework (Lab 06)
+# Session auth powers the Browsable API login (/api-auth/login/);
+# Basic auth lets Postman send a username/password with each request.
+# Every API call needs a logged-in user, because POST saves request.user as the student.
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.BasicAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+}
 
 
 # Internationalization

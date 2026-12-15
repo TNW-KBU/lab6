@@ -75,3 +75,27 @@ def request_decide(request, pk):
     if next_url.startswith('/') and not next_url.startswith('//'):
         return redirect(next_url)
     return redirect('review_queue')
+
+
+# ---------------------------------------------------------------------------
+# Lab 06 Part 4: REST API with DRF Generic Views
+# ---------------------------------------------------------------------------
+
+from rest_framework import generics  # noqa: E402
+
+from .serializers import InternshipRequestSerializer  # noqa: E402
+
+
+# GET list of requests & POST new request
+class InternshipRequestListCreateView(generics.ListCreateAPIView):
+    queryset = InternshipRequest.objects.select_related('student')
+    serializer_class = InternshipRequestSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(student=self.request.user)
+
+
+# GET detail, PUT full update, PATCH partial update, DELETE item
+class InternshipRequestDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = InternshipRequest.objects.select_related('student')
+    serializer_class = InternshipRequestSerializer
